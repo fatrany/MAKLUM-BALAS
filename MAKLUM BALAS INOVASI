@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sistem Maklum Balas Penilaian Inovasi</title>
+  <link rel="icon" href="data:;base64,iVBORw0KGgo=" />
+  <style>
+    :root{--bg:#f7f9fc;--card:#ffffff;--accent:#2563eb;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:var(--bg); margin:0; color:#111}
+    .container{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 16px;color:var(--muted)}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(16,24,40,0.06);margin-bottom:18px}
+    form .row{display:flex;gap:12px}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input[type=text], input[type=date], select, textarea{width:100%;padding:10px;border:1px solid #e6e9ef;border-radius:8px;font-size:14px}
+    textarea{min-height:90px}
+    .grid-2{display:grid;grid-template-columns:1fr 360px;gap:16px}
+    .btn{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(37,99,235,0.12)}
+    .meta{display:flex;gap:10px;align-items:center}
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:900px){.grid-2{grid-template-columns:1fr;}.charts{grid-template-columns:1fr}}
+    .small{font-size:13px;color:var(--muted)}
+    .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:left;font-size:13px}
+    .badge{background:#eef2ff;color:#3730a3;padding:6px 8px;border-radius:999px;font-size:12px}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="card" style="padding:12px 16px;display:flex;align-items:center;gap:12px">
+        <div style="width:46px;height:46px;border-radius:8px;background:linear-gradient(135deg,#60a5fa,#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:700">IN</div>
+        <div>
+          <h1>Sistem Maklum Balas Penilaian Inovasi</h1>
+          <p class="small">Kumpul maklum balas awam — simpan nama & tarikh — paparkan graf digital automatik.</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <section>
+        <div class="card">
+          <h3>Isi Maklum Balas</h3>
+          <p class="small">Sila isi borang ini. Data akan dipaparkan serta-merta dalam graf di sebelah kanan.</p>
+
+          <form id="feedbackForm">
+            <div style="margin-top:12px">
+              <label for="name">Nama</label>
+              <input id="name" type="text" placeholder="Nama anda" required />
+            </div>
+
+            <div style="display:flex;gap:12px;margin-top:12px">
+              <div style="flex:1">
+                <label for="date">Tarikh</label>
+                <input id="date" type="date" />
+              </div>
+              <div style="width:220px">
+                <label for="innovation">Nama Inovasi / Projek</label>
+                <input id="innovation" type="text" placeholder="Contoh: Aplikasi XYZ" required />
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="rating">Penilaian (1 - 5)</label>
+              <select id="rating">
+                <option value="1">1 — Lemah</option>
+                <option value="2">2</option>
+                <option value="3">3 — Sederhana</option>
+                <option value="4">4</option>
+                <option value="5" selected>5 — Cemerlang</option>
+              </select>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="comment">Komen / Cadangan</label>
+              <textarea id="comment" placeholder="(pilihan) Tulis komen atau cadangan..."></textarea>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+              <button class="btn" type="submit">Hantar Maklum Balas</button>
+              <button id="resetFormBtn" type="button" class="btn ghost">Kosongkan Borang</button>
+              <div style="margin-left:auto" class="small">Jumlah rekod: <span id="countBadge" class="badge">0</span></div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Senarai Maklum Balas (Terbaru di atas)</h3>
+          <div style="max-height:260px;overflow:auto;margin-top:10px">
+            <table id="feedbackTable">
+              <thead><tr><th>Tarikh</th><th>Nama</th><th>Inovasi</th><th>Skor</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h3>Graf & Statistik</h3>
+            <div class="admin-actions">
+              <button id="exportCsv" class="btn ghost">Eksport CSV</button>
+              <button id="clearData" class="btn ghost">Padam Semua Data</button>
+            </div>
+          </div>
+          <p class="small">Pilih jenis graf untuk melihat ringkasan penilaian.</p>
+
+          <div class="charts" style="margin-top:8px">
+            <div class="card" style="padding:10px">
+              <h4 style="margin:0 0 8px 0">Purata Skor Mengikut Inovasi</h4>
+              <canvas id="avgChart" height="200"></canvas>
+            </div>
+
+            <div class="card" style="padding:10px">
+              <h4 style="margin:0 0 8px 0">Bilangan Maklum Balas Mengikut Tarikh</h4>
+              <canvas id="countChart" height="200"></canvas>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="small">Nota: Data disimpan secara tempatan (browser). Untuk penggunaan sebenar, sambungkan endpoint seperti Firebase / Google Sheets / server anda.</div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Simple web app — data stored in localStorage under key 'innovationFeedbacks'
+    const STORAGE_KEY = 'innovationFeedbacks_v1';
+
+    const qs = s => document.querySelector(s);
+    const qsa = s => document.querySelectorAll(s);
+
+    const form = qs('#feedbackForm');
+    const nameInput = qs('#name');
+    const dateInput = qs('#date');
+    const innovationInput = qs('#innovation');
+    const ratingInput = qs('#rating');
+    const commentInput = qs('#comment');
+    const tableBody = qs('#feedbackTable tbody');
+    const countBadge = qs('#countBadge');
+    const exportBtn = qs('#exportCsv');
+    const clearBtn = qs('#clearData');
+    const resetFormBtn = qs('#resetFormBtn');
+
+    // Charts
+    const avgCtx = qs('#avgChart').getContext('2d');
+    const countCtx = qs('#countChart').getContext('2d');
+    let avgChart, countChart;
+
+    function todayDateISO(){
+      const d = new Date();
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      return `${d.getFullYear()}-${mm}-${dd}`;
+    }
+
+    function loadData(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){return []}
+    }
+
+    function saveData(arr){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+    }
+
+    function addFeedback(entry){
+      const arr = loadData();
+      arr.push(entry);
+      saveData(arr);
+      renderAll();
+    }
+
+    function clearData(){
+      if(!confirm('Anda pasti mahu padam semua data maklum balas?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      renderAll();
+    }
+
+    function exportToCSV(){
+      const arr = loadData();
+      if(arr.length===0){alert('Tiada data untuk dieksport.');return}
+      const header = ['Tarikh','Nama','Inovasi','Skor','Komen'];
+      const rows = arr.map(r => [r.date, r.name, r.innovation, r.rating, r.comment || ''].map(f => '"' + String(f).replace(/"/g,'""') + '"').join(','));
+      const csv = [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'maklumbalas_inovasi.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function groupByInnovation(arr){
+      const map = new Map();
+      arr.forEach(r => {
+        const key = r.innovation.trim();
+        if(!map.has(key)) map.set(key, []);
+        map.get(key).push(r);
+      });
+      return map;
+    }
+
+    function computeAvgPerInnovation(arr){
+      const map = groupByInnovation(arr);
+      const labels = [];
+      const data = [];
+      map.forEach((vals, key) => {
+        const avg = vals.reduce((s,i)=>s + Number(i.rating),0) / vals.length;
+        labels.push(key);
+        data.push(Number(avg.toFixed(2)));
+      });
+      return {labels,data};
+    }
+
+    function computeCountsByDate(arr){
+      const counts = {};
+      arr.forEach(r => { counts[r.date] = (counts[r.date]||0)+1 });
+      const sortedDates = Object.keys(counts).sort((a,b)=> new Date(a)-new Date(b));
+      const data = sortedDates.map(d => counts[d]);
+      return {labels:sortedDates,data};
+    }
+
+    function renderTable(arr){
+      tableBody.innerHTML = '';
+      const sorted = [...arr].sort((a,b)=> new Date(b.date) - new Date(a.date));
+      sorted.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r.date}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.innovation)}</td><td>${r.rating}</td>`;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(s){
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function renderCharts(arr){
+      const avg = computeAvgPerInnovation(arr);
+      const cnt = computeCountsByDate(arr);
+
+      if(avgChart) avgChart.destroy();
+      avgChart = new Chart(avgCtx, {
+        type: 'bar',
+        data: {
+          labels: avg.labels,
+          datasets: [{
+            label: 'Purata Skor',
+            data: avg.data,
+            tension:0.4,
+            borderRadius:6
+          }]
+        },
+        options: {
+          responsive:true,
+          scales: { y: { beginAtZero:true, suggestedMax:5 } },
+          plugins: { legend: { display:false } }
+        }
+      });
+
+      if(countChart) countChart.destroy();
+      countChart = new Chart(countCtx, {
+        type: 'line',
+        data: {
+          labels: cnt.labels,
+          datasets: [{ label:'Bilangan Maklum Balas', data: cnt.data, fill:true, tension:0.3 }]
+        },
+        options: { responsive:true, plugins:{legend:{display:false}} }
+      });
+    }
+
+    function renderAll(){
+      const arr = loadData();
+      countBadge.textContent = arr.length;
+      renderTable(arr);
+      renderCharts(arr);
+    }
+
+    // form handlers
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const date = dateInput.value || todayDateISO();
+      const innovation = innovationInput.value.trim();
+      const rating = ratingInput.value;
+      const comment = commentInput.value.trim();
+      if(!name || !innovation){ alert('Sila isi Nama dan Nama Inovasi.'); return }
+      addFeedback({name,date,innovation,rating,comment});
+      form.reset();
+      dateInput.value = todayDateISO();
+      nameInput.focus();
+    });
+
+    resetFormBtn.addEventListener('click', () => { form.reset(); dateInput.value = todayDateISO(); });
+    exportBtn.addEventListener('click', exportToCSV);
+    clearBtn.addEventListener('click', clearData);
+
+    // initialize
+    dateInput.value = todayDateISO();
+    renderAll();
+
+    // add a small sample dataset if none (optional) — comment out if not desired
+    (function seedIfEmpty(){
+      const arr = loadData();
+      if(arr.length===0){
+        const sample = [
+          {name:'Ali', date: todayDateISO(), innovation:'Aplikasi e-Buku', rating:5, comment:'Sangat membantu.'},
+          {name:'Siti', date: todayDateISO(), innovation:'Aplikasi e-Buku', rating:4, comment:'Bagus, tetapi UI boleh baikkan.'},
+          {name:'Badrul', date: todayDateISO(), innovation:'Projek Robotik', rating:3, comment:'Perlu dokumentasi.'}
+        ];
+        saveData(sample);
+        renderAll();
+      }
+    })();
+
+  </script>
+</body>
+</html>
